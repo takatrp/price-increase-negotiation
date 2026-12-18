@@ -19,6 +19,15 @@ const fixtureWage = {
   meta:{...publishedWage.meta, latest_month:fixtureLatestMonth, latest_status:'final'},
   values:Object.fromEntries(Object.entries(publishedWage.values).filter(([month])=>month<=fixtureLatestMonth))
 };
+const publishedCpi = JSON.parse(read('cpi_monthly_2025base.json'));
+const fixtureCpiMonth = '2026-10';
+const untilFixtureMonth = values => Object.fromEntries(Object.entries(values).filter(([month])=>month<=fixtureCpiMonth));
+const fixtureCpi = {
+  ...publishedCpi,
+  meta:{...publishedCpi.meta, latest_month:fixtureCpiMonth, latest_official_yoy:2.2, publication_date:'2026-11-20'},
+  values:untilFixtureMonth(publishedCpi.values),
+  published_values:untilFixtureMonth(publishedCpi.published_values)
+};
 const cost = { national:{ min_wage_history_by_pref_effective:{ 兵庫:[
   { amount:899, effective_date:'2019-10-01', fiscal_year:2019 },
   { amount:1000, effective_date:'2025-10-01', fiscal_year:2025 },
@@ -27,7 +36,7 @@ const cost = { national:{ min_wage_history_by_pref_effective:{ 兵庫:[
 ] } } };
 const context = vm.createContext({
   COST_DATA:cost,
-  CPI_MONTHLY_DATA:JSON.parse(read('cpi_monthly_2025base.json')),
+  CPI_MONTHLY_DATA:fixtureCpi,
   SCHEDULED_WAGE_DATA:fixtureWage,
   SCHEDULED_WAGE_ERROR:'',
   CPI_TAX_ADJUSTED_DATA:JSON.parse(read('cpi_monthly_tax_adjusted.json')),
@@ -115,7 +124,7 @@ const nodes = new Map();
 context.$ = id => (nodes.has(id) ? nodes.get(id) : (nodes.set(id,node()),nodes.get(id)));
 context.document = {createElement:node, createTextNode:x=>x};
 context.pct1 = x=>x.toFixed(1);
-context.CPI_MONTHLY_DATA=JSON.parse(read('cpi_monthly_2025base.json'));
+context.CPI_MONTHLY_DATA=fixtureCpi;
 vm.runInContext('let cumulativeTrendKey = null; let lastCumulativeTrend = null;\n' +
   ['updateCumulativeTrendChart','renderCumulativeTrendTable'].map(source).join('\n'),context);
 const chart = context.$('#cumulativeTrendChart');
@@ -171,4 +180,14 @@ assert.equal(chart.innerHTML,'');
 assert.ok(details.hidden);
 assert.equal(legend.children.length,0);
 
+// The current release must pass through to both the calculation and comparison chart.
+context.CPI_MONTHLY_DATA = publishedCpi;
+if (publishedCpi.meta.latest_month === '2026-11') {
+  context.todayInJapan = ()=>'2026-12-18';
+  ({cpi,result}=calc('2015-10-01','exact','inclusive','2026-12-18'));
+  assert.equal(cpi.latestMonth,'2026-11');
+  assert.equal(result.coreCpi.at(-1).month,'2026-11');
+  e(result.coreCpi.at(-1).rate, (103.7 / 88.7 - 1)*100);
+  e(cpi.cum,(103.727 / 88.7 - 1)*100);
+}
 console.log('累積上昇率グラフの回帰テストOK');

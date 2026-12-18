@@ -228,6 +228,11 @@ if (cpi) {
     check(Number(cost?.national?.cpi_yoy) === 2.2, '2026年10月が最新の場合、公式cpi_yoyが2.2%である');
     check(cpi.values?.['2026-09'] === 102.256 && cpi.values?.['2026-10'] === 102.939, '2026年9月・10月の3桁参考指数が公式CSVと一致する');
   }
+  if (latestMonth === '2026-11') {
+    check(Number(cost?.national?.cpi_yoy) === 2.6, '2026年11月の公式前年同月比が2.6%である');
+    check(cpi.values?.['2026-11'] === 103.727 && cpi.published_values?.['2026-11'] === 103.7, '2026年11月の参考指数と公表指数がそれぞれ公式CSVと一致する');
+    check(cost?.national?.sources?.cpi?.publication_date === '2026-12-18' && cpi.meta?.publication_date === '2026-12-18', '2026年11月の公式公表日が12月18日で一致する');
+  }
 }
 
 const forbidden = [
